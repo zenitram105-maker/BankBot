@@ -9,6 +9,7 @@ Messages it understands (in a group, use the slash commands; plain text needs Gr
   /balance                   current balance
   /history [n]               last n transactions (default 10)
   /undo                      remove the last transaction
+  /chatid                    show this chat's ID (for ALLOWED_CHAT_IDS)
   /start or /help            how to use it
 
 Env vars:
@@ -181,6 +182,17 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
+async def chatid(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+    chat = update.effective_chat
+    user = update.effective_user
+    await update.message.reply_text(
+        f"Chat ID: {chat.id}\n"
+        f"Your user ID: {user.id if user else 'n/a'}\n\n"
+        "To let everyone in this chat use the bot, add this chat ID to "
+        "ALLOWED_CHAT_IDS in Railway (comma-separated for more than one)."
+    )
+
+
 async def balance(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
     n = len(LEDGER.tx)
     await update.message.reply_text(f"💰 Balance: {money(LEDGER.balance)}  ({n} transaction{'s' if n != 1 else ''})")
@@ -265,6 +277,8 @@ def main() -> None:
         gate = gate | filters.Chat(chat_id=list(chat_ids))
 
     app = Application.builder().token(token).build()
+    # /chatid is intentionally ungated so a new chat can discover its ID before being whitelisted.
+    app.add_handler(CommandHandler("chatid", chatid))
     app.add_handler(CommandHandler(["start", "help"], start, filters=gate))
     app.add_handler(CommandHandler("balance", balance, filters=gate))
     app.add_handler(CommandHandler("bal", balance, filters=gate))
